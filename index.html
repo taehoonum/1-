@@ -1021,6 +1021,26 @@
 
     .text-emerald { color: var(--emerald); }
     .text-gold { color: var(--gold); }
+
+    /* === 추가: 튜토리얼 & 사운드 === */
+    .tutorial-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(740px,calc(100% - 24px));z-index:10000;background:#171e30;border:1px solid rgba(236,72,153,.75);border-radius:14px;padding:12px 14px 10px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
+    .tutorial-bar.hidden{display:none!important}
+    .tutorial-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .tutorial-text{flex:1;min-width:0}
+    .tutorial-step{display:inline-block;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(90deg,var(--up-red),var(--pink));border-radius:999px;padding:2px 8px;margin-bottom:5px}
+    .tutorial-text b{display:block;font-size:14px;color:#fff}
+    .tutorial-text p{font-size:12px;line-height:1.5;color:#cbd5e1;margin:4px 0 0}
+    .tutorial-actions{display:flex;gap:6px;flex-shrink:0}
+    .tutorial-actions button{background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:11px;font-weight:800;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+    .tutorial-actions button:hover{background:#334155}
+    #tutorialNextBtn{background:linear-gradient(90deg,var(--up-red),var(--pink));border-color:transparent;color:#fff}
+    .tutorial-progress{height:6px;background:#1a2335;border-radius:999px;overflow:hidden;margin-top:10px}
+    #tutorialProgressFill{height:100%;width:25%;background:linear-gradient(90deg,var(--gold),var(--pink));transition:width .3s ease}
+    .tutorial-highlight{outline:2px solid #fbbf24!important;outline-offset:2px;box-shadow:0 0 0 4px rgba(251,191,36,.25)!important;animation:tutorialPulse 1s ease-in-out infinite}
+    @keyframes tutorialPulse{0%,100%{outline-offset:2px}50%{outline-offset:4px}}
+    .tutorial-help-btn{position:fixed;right:14px;bottom:14px;z-index:10001;background:#171e30;border:1px solid rgba(236,72,153,.8);color:#fff;font-weight:900;font-size:12px;padding:10px 14px;border-radius:999px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+    .tutorial-help-btn:hover{filter:brightness(1.2)}
+    .quick-start{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.5);border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:12px;line-height:1.6;color:#fde68a}
   </style>
 </head>
 <body>
@@ -1064,6 +1084,7 @@
             <span style="font-size:10px;color:#94a3b8;">초</span>
           </div>
           <button id="finishEarlyBtn" class="icon-btn" type="button" title="장 마감 정산">장 마감 정산</button>
+          <button id="soundToggleBtn" class="icon-btn" type="button" title="효과음 켜기/끄기">🔊</button>
           <button id="resetTopBtn" class="icon-btn" type="button" title="시즌 리셋">↺</button>
         </div>
       </div>
@@ -1239,11 +1260,30 @@
   </div>
 
   <!-- 시작 화면 모달 -->
+  <!-- 추가: 첫 사용자 튜토리얼 -->
+  <div id="tutorialBar" class="tutorial-bar hidden" role="dialog" aria-label="게임 방법 안내">
+    <div class="tutorial-top">
+      <div class="tutorial-text">
+        <span id="tutorialStepBadge" class="tutorial-step">1 / 4</span>
+        <b id="tutorialTitle">종목을 골라보세요</b>
+        <p id="tutorialDesc"></p>
+      </div>
+      <div class="tutorial-actions">
+        <button id="tutorialSkipBtn" type="button">건너뛰기</button>
+        <button id="tutorialNextBtn" type="button">다음 →</button>
+        <button id="tutorialCloseBtn" type="button" title="닫기">✕</button>
+      </div>
+    </div>
+    <div class="tutorial-progress"><div id="tutorialProgressFill"></div></div>
+  </div>
+  <button id="tutorialHelpBtn" class="tutorial-help-btn" type="button" title="게임 방법 다시 보기">❓ 도움말</button>
+
   <div id="startModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-emoji">🔥</div>
       <h2>도파민 트레이더</h2>
       <div class="modal-sub">레버리지 야수 에디션 (4분 컷)</div>
+      <div class="quick-start">⚡ <b>10초 요약:</b> ① 위에서 종목 고르기 → ② 배율 고르기 (1x는 청산 없음!) → ③ <b>25% / 50% / 100% 진입</b> 버튼 누르기. 끝!</div>
       <div class="modal-rules">
         <p>🏦 <b>총자산 &amp; 단타 지갑:</b> 총자산 <b>₩100,000,000</b>에서 하루 최대 <b>₩20,000,000</b>을 꺼내 단타를 칩니다.</p>
         <p>⏱ <b>일일 사이클:</b> 하루 <b>12틱</b>(20초 간격, 240초). 장 마감 시 포지션 정산·이자 반영·연속 흑자 갱신!</p>
@@ -1618,7 +1658,8 @@
             history: [t.price, t.price]
           };
         });
-        document.body.classList.remove("overheat-mode");
+        wasOverheat = false;
+          document.body.classList.remove("overheat-mode");
         document.body.classList.remove("beast-mode");
         dom.newsTicker.textContent = "Day " + state.day + " 개장! 금고에서 단타 지갑을 굴리고 도파민을 사수하세요.";
         renderAll();
@@ -1631,6 +1672,9 @@
         state.dayStartNetWorth = getTotalAssets();
         dom.startModal.classList.add("hidden");
         dom.resultModal.classList.add("hidden");
+        ensureAudio();
+        playSound("start");
+        if (!tutorialSeen()) showTutorial();
 
         state.timerId = setInterval(function () {
           if (!state.running) return;
@@ -1670,6 +1714,7 @@
         state.wallet += actual;
         state.dailyWithdrawn += actual;
         saveMeta();
+        playSound("coin");
         showFloatMsg("단타 지갑 +" + formatKRW(actual), "#10b981");
         renderAll();
       }
@@ -1680,6 +1725,7 @@
         var moved = state.wallet;
         state.wallet = 0;
         saveMeta();
+        playSound("coin");
         showFloatMsg("금고로 +" + formatKRW(moved) + " 보관!", "#f59e0b");
         renderAll();
       }
@@ -1713,6 +1759,7 @@
         state.refillCountdown = 0;
         adjustDopamine(22);
         addLog("Day " + state.day + " 🚨 비상 대출 +₩10,000,000 실행 (틱당 1.5% / 마감 5% 이자)", true);
+        playSound("loan");
         showToast("🚨 비상 대출 +₩10,000,000! 이자 지옥 시작!", "liq");
         saveMeta();
         renderAll();
@@ -1740,10 +1787,14 @@
       function selectLeverage(lev) {
         state.selectedLeverage = lev;
         if (lev >= 5) {
+          playSound("beast");
+          advanceTutorial(1);
           adjustDopamine(lev === 20 ? 18 : lev === 10 ? 12 : 7);
           document.body.classList.add("beast-mode");
           showFloatMsg(lev + "x 야수 배율 장착!", lev === 20 ? "#ff3b5c" : "#f97316");
         } else {
+          playSound("click");
+          advanceTutorial(1);
           document.body.classList.remove("beast-mode");
         }
         renderLeverageControls();
@@ -1776,6 +1827,8 @@
         var dopaBoost = lev === 1 ? 5 : lev === 2 ? 9 : lev === 5 ? 14 : lev === 10 ? 20 : 28;
         adjustDopamine(dopaBoost);
         saveMeta();
+        playSound("buy");
+        advanceTutorial(2);
         showFloatMsg(s.name + " " + lev + "x 진입! (" + formatKRW(margin) + ")", lev >= 5 ? "#f97316" : "#ff4f6d");
         renderAll();
       }
@@ -1799,9 +1852,13 @@
         state.positions.splice(idx, 1);
 
         if (info.pnl > 0) {
+          playSound("sellWin");
+          advanceTutorial(3);
           adjustDopamine(Math.min(22, Math.max(8, Math.round(info.roePct / 2))));
           showFloatMsg("익절 완료! +" + formatKRW(info.pnl) + " (" + formatPct(info.roePct) + ")", "#ff4f6d");
         } else if (info.pnl < 0) {
+          playSound("sellLose");
+          advanceTutorial(3);
           adjustDopamine(4);
           showFloatMsg("손절 완료 " + formatKRW(info.pnl), "#3b82f6");
         } else {
@@ -1831,6 +1888,8 @@
           }
         }
 
+        var selNow = getStockById(state.selectedId);
+        if (selNow && selNow.prevPrice) playSound(selNow.price > selNow.prevPrice ? "tickUp" : (selNow.price < selNow.prevPrice ? "tickDown" : "click"));
         var timeLabel = "D-" + state.day + " " + state.timeLeft + "초";
         dom.newsTicker.textContent = "[" + timeLabel + "] " + news.text;
         addLog("[" + timeLabel + "] " + news.text, false);
@@ -1850,6 +1909,7 @@
             state.wallet += FREE_REFILL_AMT;
             state.refillArmed = false;
             state.refillCountdown = 0;
+            playSound("refill");
             showToast("🌱 3틱 인내 성공! 무료 리필 +₩2,000,000 지급!", "boom");
             addLog("[" + timeLabel + "] 🌱 3틱 대기 무료 리필 +₩2,000,000 완료", false);
           }
@@ -1884,10 +1944,12 @@
         state.positions = remaining;
 
         if (liqHappened) {
+          playSound("liq");
           triggerLiqFlash();
           adjustDopamine(-35);
           showToast("🚨 강제 청산(뚝배기 깨짐)! 증거금 전액 증발!", "liq");
         } else if (bigWinRoe >= 20) {
+          playSound("boom");
           adjustDopamine(24);
           showToast("🔥 도파민 폭발! +" + bigWinRoe.toFixed(1) + "% 대박 수익 중!", "boom");
         } else {
@@ -1909,16 +1971,20 @@
         dom.dopamineBar.style.width = d + "%";
 
         if (d >= 75) {
+          if (!wasOverheat) playSound("overheat");
+          wasOverheat = true;
           dom.dopamineBadge.textContent = "과열 (뇌동매매 위험)";
           dom.dopamineBadge.className = "badge badge-overheat";
           document.body.classList.add("overheat-mode");
         } else if (d < 25) {
           dom.dopamineBadge.textContent = "지루함 (무뎌짐)";
           dom.dopamineBadge.className = "badge";
+          wasOverheat = false;
           document.body.classList.remove("overheat-mode");
         } else {
           dom.dopamineBadge.textContent = "평온함";
           dom.dopamineBadge.className = "badge";
+          wasOverheat = false;
           document.body.classList.remove("overheat-mode");
         }
 
@@ -2178,6 +2244,8 @@
             card.appendChild(canvas);
 
             card.addEventListener("click", function () {
+              playSound("click");
+              advanceTutorial(0);
               state.selectedId = s.id;
               renderAll();
             });
@@ -2329,7 +2397,8 @@
         }
         state.running = false;
         state.isBankruptEnding = !!isBankrupt;
-        document.body.classList.remove("overheat-mode");
+        wasOverheat = false;
+          document.body.classList.remove("overheat-mode");
         document.body.classList.remove("beast-mode");
 
         // 잔여 포지션 장 마감 정산
@@ -2399,7 +2468,135 @@
         dom.resDopamine.textContent = avgDopaFinal + "%";
         dom.resTrades.textContent = formatKRW(state.cumulativeInterestPaid) + " / " + state.bankruptcyCount + "회";
 
+        playSound(isBankrupt ? "liq" : (dayPnl > 0 ? "endWin" : "endLose"));
         dom.resultModal.classList.remove("hidden");
+      }
+
+
+      /* ===== 추가: 효과음(WebAudio) & 튜토리얼 ===== */
+      var audioCtx = null;
+      var soundEnabled = true;
+      try { soundEnabled = localStorage.getItem("dopamine_sound_on") !== "0"; } catch (e) {}
+      var wasOverheat = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+        return audioCtx;
+      }
+      function tone(freq, dur, type, vol, when, slideTo) {
+        if (!soundEnabled) return;
+        var ctx = ensureAudio(); if (!ctx) return;
+        var t = ctx.currentTime + (when || 0);
+        var o = ctx.createOscillator(); var g = ctx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(freq, t);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function playSound(name) {
+        if (!soundEnabled) return;
+        try {
+          if (name === "click") { tone(700, 0.05, "sine", 0.05, 0); }
+          else if (name === "tickUp") { tone(660, 0.08, "sine", 0.045, 0, 990); }
+          else if (name === "tickDown") { tone(520, 0.08, "sine", 0.045, 0, 330); }
+          else if (name === "buy") { tone(523, 0.09, "triangle", 0.1, 0); tone(784, 0.14, "triangle", 0.1, 0.07); }
+          else if (name === "sellWin") { var n1=[523,659,784,1046]; for (var a=0;a<n1.length;a++) tone(n1[a],0.12,"triangle",0.09,a*0.07); }
+          else if (name === "sellLose") { tone(440,0.12,"triangle",0.08,0); tone(330,0.16,"triangle",0.08,0.1); }
+          else if (name === "liq") { tone(880,0.45,"sawtooth",0.09,0,110); tone(220,0.4,"square",0.05,0.05,55); }
+          else if (name === "boom") { var n2=[392,523,659,784,1046]; for (var b=0;b<n2.length;b++) tone(n2[b],0.14,"triangle",0.09,b*0.06); }
+          else if (name === "overheat") { tone(980,0.1,"square",0.06,0); tone(980,0.1,"square",0.06,0.14); tone(1180,0.18,"square",0.06,0.28); }
+          else if (name === "beast") { tone(196,0.2,"sawtooth",0.07,0,392); tone(392,0.2,"sawtooth",0.06,0.12,784); }
+          else if (name === "loan") { tone(330,0.12,"square",0.07,0); tone(262,0.2,"square",0.07,0.12); }
+          else if (name === "refill") { var n3=[659,784,988]; for (var c=0;c<n3.length;c++) tone(n3[c],0.12,"sine",0.08,c*0.08); }
+          else if (name === "coin") { tone(988,0.07,"square",0.06,0); tone(1319,0.16,"square",0.06,0.07); }
+          else if (name === "start") { var n4=[523,659,784]; for (var d=0;d<n4.length;d++) tone(n4[d],0.12,"triangle",0.09,d*0.08); }
+          else if (name === "endWin") { var n5=[523,659,784,1046,1319]; for (var e2=0;e2<n5.length;e2++) tone(n5[e2],0.16,"triangle",0.09,e2*0.09); }
+          else if (name === "endLose") { tone(392,0.16,"triangle",0.08,0); tone(330,0.16,"triangle",0.08,0.14); tone(262,0.28,"triangle",0.08,0.28); }
+        } catch (err) {}
+      }
+      function updateSoundToggleBtn() {
+        var btn = document.getElementById("soundToggleBtn");
+        if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+      }
+
+      var TUTORIAL_STEPS = [
+        { title: "종목을 골라보세요", desc: "위에서 원하는 종목을 누르세요. 카드의 작은 차트(스파크라인)가 종목별 변동성을 보여줍니다.", targets: ["stockGrid"] },
+        { title: "배율을 고르세요", desc: "1x 현물은 청산이 없어 안전합니다. 5x 이상은 조금만 떨어져도 강제 청산되니, 진입 전 '예상 청산가'를 꼭 확인하세요!", targets: ["levButtons"] },
+        { title: "진입 버튼을 눌러보세요", desc: "단타 지갑 현금의 25% / 50% / 100% 중 하나를 골라 진입하세요. 거래할수록 도파민 게이지가 차오릅니다.", targets: ["buy25Btn", "buy50Btn", "buy100Btn"] },
+        { title: "청산하고 금고에 보관하세요", desc: "보유 포지션에서 청산해 익절/손절하세요. 번 돈은 금고로 옮기면 안전합니다. 도파민 75% 과열이면 잠깐 쉬는 것도 전략입니다!", targets: ["posContainer"] }
+      ];
+      var tutorialStep = 0;
+      var tutorialOpen = false;
+      function tutorialSeen() { try { return localStorage.getItem("dopamine_tutorial_seen_v1") === "1"; } catch (e) { return false; } }
+      function markTutorialSeen() { try { localStorage.setItem("dopamine_tutorial_seen_v1", "1"); } catch (e) {} }
+      function clearTutorialHighlight() {
+        var els = document.querySelectorAll(".tutorial-highlight");
+        for (var i = 0; i < els.length; i++) els[i].classList.remove("tutorial-highlight");
+      }
+      function renderTutorial() {
+        var bar = document.getElementById("tutorialBar");
+        if (!bar || !tutorialOpen) return;
+        var step = TUTORIAL_STEPS[tutorialStep];
+        document.getElementById("tutorialStepBadge").textContent = (tutorialStep + 1) + " / " + TUTORIAL_STEPS.length;
+        document.getElementById("tutorialTitle").textContent = step.title;
+        document.getElementById("tutorialDesc").textContent = step.desc;
+        document.getElementById("tutorialProgressFill").style.width = ((tutorialStep + 1) / TUTORIAL_STEPS.length * 100) + "%";
+        document.getElementById("tutorialNextBtn").textContent = tutorialStep === TUTORIAL_STEPS.length - 1 ? "완료 ✓" : "다음 →";
+        clearTutorialHighlight();
+        for (var i = 0; i < step.targets.length; i++) {
+          var el = document.getElementById(step.targets[i]);
+          if (el) el.classList.add("tutorial-highlight");
+        }
+      }
+      function showTutorial() {
+        var bar = document.getElementById("tutorialBar");
+        if (!bar) return;
+        tutorialOpen = true; tutorialStep = 0;
+        bar.classList.remove("hidden");
+        renderTutorial();
+      }
+      function hideTutorial(markSeen) {
+        var bar = document.getElementById("tutorialBar");
+        tutorialOpen = false;
+        if (bar) bar.classList.add("hidden");
+        clearTutorialHighlight();
+        if (markSeen) markTutorialSeen();
+      }
+      function advanceTutorial(fromStep) {
+        if (!tutorialOpen || tutorialStep > fromStep) return;
+        if (tutorialStep >= TUTORIAL_STEPS.length - 1) { hideTutorial(true); return; }
+        tutorialStep += 1;
+        renderTutorial();
+      }
+      function bindTutorialAndSound() {
+        updateSoundToggleBtn();
+        var soundBtn = document.getElementById("soundToggleBtn");
+        if (soundBtn) soundBtn.addEventListener("click", function () {
+          soundEnabled = !soundEnabled;
+          try { localStorage.setItem("dopamine_sound_on", soundEnabled ? "1" : "0"); } catch (e) {}
+          updateSoundToggleBtn();
+          if (soundEnabled) playSound("click");
+          showFloatMsg(soundEnabled ? "효과음 ON 🔊" : "효과음 OFF 🔇", soundEnabled ? "#10b981" : "#94a3b8");
+        });
+        var helpBtn = document.getElementById("tutorialHelpBtn");
+        if (helpBtn) helpBtn.addEventListener("click", function () { playSound("click"); showTutorial(); });
+        var nextBtn = document.getElementById("tutorialNextBtn");
+        if (nextBtn) nextBtn.addEventListener("click", function () {
+          playSound("click");
+          if (tutorialStep >= TUTORIAL_STEPS.length - 1) hideTutorial(true);
+          else { tutorialStep += 1; renderTutorial(); }
+        });
+        var skipBtn = document.getElementById("tutorialSkipBtn");
+        if (skipBtn) skipBtn.addEventListener("click", function () { playSound("click"); hideTutorial(true); });
+        var closeBtn = document.getElementById("tutorialCloseBtn");
+        if (closeBtn) closeBtn.addEventListener("click", function () { playSound("click"); hideTutorial(true); });
       }
 
       function bindEvents() {
@@ -2460,6 +2657,7 @@
       document.addEventListener("DOMContentLoaded", function () {
         cacheDom();
         bindEvents();
+        bindTutorialAndSound();
         initState(false);
       });
     })();
