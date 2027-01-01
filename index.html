@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>도파민 트레이더 - 홈</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #1e293b 0%, #0b1220 55%, #070b14 100%);
+    color: #e2e8f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 48px;
+  }
+  .brand { text-align: center; }
+  .brand h1 { font-size: 30px; font-weight: 900; letter-spacing: -0.5px; }
+  .brand h1 .pink { color: #f472b6; }
+  .brand p { color: #94a3b8; font-size: 13px; margin-top: 6px; }
+
+  .stats {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    margin: 22px 0 6px;
+  }
+  .stat-chip {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 12px;
+    padding: 10px 16px;
+    min-width: 130px;
+    text-align: center;
+  }
+  .stat-chip .label { font-size: 10px; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-chip .value { font-size: 17px; font-weight: 900; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .gold { color: #fbbf24; }
+  .emerald { color: #10b981; }
+  .pink-txt { color: #f472b6; }
+  .red-txt { color: #fb7185; }
+
+  /* ===== 방(룸) 씬 ===== */
+  .room-wrap { width: min(760px, 100%); margin-top: 18px; }
+  .room {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(180deg, #1a2335 0%, #131b2c 70%, #0d1422 100%);
+    border: 1px solid #26334d;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .poster {
+    position: absolute; top: 7%; left: 6%;
+    background: #111827; border: 1px solid #334155; border-radius: 8px;
+    padding: 6px 10px; font-size: 11px; font-weight: 900; color: #fbbf24;
+    transform: rotate(-3deg);
+  }
+  .poster2 {
+    position: absolute; top: 7%; right: 6%;
+    background: #111827; border: 1px solid #334155; border-radius: 8px;
+    padding: 6px 10px; font-size: 11px; font-weight: 900; color: #f472b6;
+    transform: rotate(2deg);
+  }
+  .window {
+    position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+    width: 26%; height: 30%;
+    background: linear-gradient(180deg, #0f2a4d, #164e7a);
+    border: 3px solid #334155; border-radius: 8px;
+    overflow: hidden;
+  }
+  .window .moon { position: absolute; top: 12%; right: 14%; font-size: 18px; }
+  .window .city {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 42%;
+    background: repeating-linear-gradient(90deg, #0b1220 0 14px, #13233f 14px 28px);
+  }
+  .floor {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 22%;
+    background: linear-gradient(180deg, #2a1f18, #1c1410);
+    border-top: 3px solid #3d2c20;
+  }
+
+  /* 책상 + 컴퓨터 */
+  .desk {
+    position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%);
+    width: 58%; height: 5%;
+    background: linear-gradient(180deg, #8b5a2b, #6b4420);
+    border-radius: 6px;
+    box-shadow: 0 10px 20px rgba(0,0,0,.45);
+  }
+  .monitor-link {
+    position: absolute; bottom: 17.5%; left: 50%; transform: translateX(-50%);
+    width: 34%; height: 33%;
+    display: block;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 12px;
+  }
+  .monitor {
+    width: 100%; height: 100%;
+    background: #0b1220;
+    border: 4px solid #334155;
+    border-radius: 12px;
+    padding: 4%;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    box-shadow: 0 0 0 rgba(236,72,153,0);
+  }
+  .monitor-link:hover .monitor, .monitor-link:focus-visible .monitor {
+    border-color: #ec4899;
+    box-shadow: 0 0 26px rgba(236,72,153,.55);
+    transform: translateY(-2px);
+  }
+  .monitor .screen { width: 100%; height: 100%; display: block; }
+  .monitor-stand {
+    position: absolute; bottom: -9%; left: 50%; transform: translateX(-50%);
+    width: 22%; height: 9%; background: #1e293b; border-radius: 4px;
+  }
+  .click-hint {
+    position: absolute; bottom: -26%; left: 50%; transform: translateX(-50%);
+    white-space: nowrap;
+    background: rgba(236,72,153,.95); color: #fff;
+    font-size: 12px; font-weight: 900;
+    padding: 5px 12px; border-radius: 999px;
+    animation: bob 1.2s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
+
+  /* 캐릭터 (의자에 앉은 트레이더) */
+  .chair {
+    position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+    width: 15%; height: 17%;
+    background: #1e293b;
+    border: 3px solid #334155;
+    border-radius: 10px 10px 4px 4px;
+  }
+  .char {
+    position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%);
+    width: 12%; height: 26%;
+    animation: breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-1.5%); } }
+  .char .head {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 62%; aspect-ratio: 1;
+    background: #ffd9b3; border-radius: 50%;
+    border: 2px solid #b97a45;
+  }
+  .char .head::before {
+    content: ""; position: absolute; top: -8%; left: 50%; transform: translateX(-50%);
+    width: 110%; height: 55%;
+    border: 3px solid #f472b6; border-bottom: none; border-radius: 999px;
+  }
+  .char .body {
+    position: absolute; top: 34%; left: 50%; transform: translateX(-50%);
+    width: 86%; height: 52%;
+    background: linear-gradient(180deg, #ec4899, #be185d);
+    border-radius: 40% 40% 18% 18%;
+  }
+  .char .arm-l, .char .arm-r {
+    position: absolute; top: 44%; width: 20%; height: 42%;
+    background: #ec4899; border-radius: 999px;
+  }
+  .char .arm-l { left: -6%; transform: rotate(28deg); }
+  .char .arm-r { right: -6%; transform: rotate(-28deg); }
+  .char .legs {
+    position: absolute; bottom: -6%; left: 50%; transform: translateX(-50%);
+    width: 80%; height: 22%;
+    background: #1e3a8a; border-radius: 6px;
+  }
+
+  /* 말풍선 */
+  .bubble {
+    position: absolute; bottom: 52%; left: 58%;
+    background: #fff; color: #111827;
+    font-size: 12px; font-weight: 800;
+    padding: 7px 11px; border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    max-width: 220px;
+  }
+  .bubble::after {
+    content: ""; position: absolute; bottom: -7px; left: 18px;
+    border-width: 7px 6px 0 6px; border-style: solid;
+    border-color: #fff transparent transparent transparent;
+  }
+
+  .cta-row { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+  .cta {
+    display: inline-block; text-decoration: none;
+    background: linear-gradient(90deg, #f43f5e, #ec4899);
+    color: #fff; font-weight: 900; font-size: 15px;
+    padding: 13px 26px; border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(236,72,153,.4);
+  }
+  .cta:hover { filter: brightness(1.1); }
+  .cta.sub { background: #1e293b; border: 1px solid #334155; box-shadow: none; }
+  .hint { color: #64748b; font-size: 12px; margin-top: 14px; text-align: center; line-height: 1.7; }
+
+  @media (max-width: 640px) {
+    .brand h1 { font-size: 24px; }
+    .stat-chip { min-width: 104px; padding: 8px 10px; }
+    .stat-chip .value { font-size: 14px; }
+    .bubble { font-size: 10px; left: 56%; }
+    .poster, .poster2 { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="brand">
+    <h1>🔥 도파민 <span class="pink">트레이더</span></h1>
+    <p>패러디 주식 · 20배 레버리지 야수 에디션</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat-chip">
+      <div class="label">💰 총자산</div>
+      <div class="value gold" id="homeTotalAsset">₩100,000,000</div>
+    </div>
+    <div class="stat-chip">
+      <div class="label">🏦 금고</div>
+      <div class="value emerald" id="homeVault">₩80,000,000</div>
+    </div>
+    <div class="stat-chip">
+      <div class="label">📈 최고 총자산</div>
+      <div class="value" id="homePeak">₩100,000,000</div>
+    </div>
+    <div class="stat-chip">
+      <div class="label">🔥 연속 흑자</div>
+      <div class="value pink-txt" id="homeStreak">0일</div>
+    </div>
+    <div class="stat-chip">
+      <div class="label">💀 누적 청산</div>
+      <div class="value red-txt" id="homeLiq">0회</div>
+    </div>
+  </div>
+
+  <div class="room-wrap">
+    <div class="room">
+      <div class="poster">옌비디아 GO 🚀</div>
+      <div class="poster2">HODL 🙏</div>
+      <div class="window">
+        <div class="moon">🌙</div>
+        <div class="city"></div>
+      </div>
+      <div class="floor"></div>
+
+      <div class="desk"></div>
+
+      <a class="monitor-link" id="pcLink" href="./game.html?auto=1" title="컴퓨터 클릭해서 트레이딩 시작!">
+        <div class="monitor">
+          <canvas class="screen" id="miniChart" width="300" height="170"></canvas>
+          <div class="monitor-stand"></div>
+        </div>
+        <span class="click-hint">🖱️ 컴퓨터 클릭해서 트레이딩 시작!</span>
+      </a>
+
+      <div class="chair"></div>
+      <div class="char" aria-hidden="true">
+        <div class="head"></div>
+        <div class="body"></div>
+        <div class="arm-l"></div>
+        <div class="arm-r"></div>
+        <div class="legs"></div>
+      </div>
+      <div class="bubble" id="charBubble">오늘도 도파민 충전하러 갈까? 🔥</div>
+    </div>
+  </div>
+
+  <div class="cta-row">
+    <a class="cta" href="./game.html?auto=1">🎮 트레이딩 시작하기</a>
+    <a class="cta sub" href="./game.html">📖 게임 설명 보고 시작하기</a>
+  </div>
+
+  <p class="hint">
+    컴퓨터 모니터를 클릭하면 바로 트레이딩 화면으로 넘어갑니다.<br>
+    총자산·금고·기록은 이 기기에 자동 저장돼서, 홈 화면에서도 그대로 보여요.
+  </p>
+
+<script>
+  (function () {
+    var STORAGE_KEY = "dopamine_trader_meta_v1";
+    var START_NET_WORTH = 100000000;
+
+    function formatKRW(num) {
+      var n = Math.round(Number(num) || 0);
+      var sign = n < 0 ? "-" : "";
+      return sign + "₩" + Math.abs(n).toLocaleString("ko-KR");
+    }
+
+    function loadMeta() {
+      var fallback = {
+        vault: 80000000, wallet: 20000000, debt: 0,
+        peakNetWorth: START_NET_WORTH, profitStreak: 0,
+        cumulativeLiquidations: 0, bankruptcyCount: 0
+      };
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        var s = JSON.parse(raw);
+        if (!s || typeof s !== "object") return fallback;
+        return {
+          vault: Number(s.vault) || 0,
+          wallet: Math.max(0, Number(s.wallet) || 0),
+          debt: Math.max(0, Number(s.debt) || 0),
+          peakNetWorth: Number(s.peakNetWorth) || START_NET_WORTH,
+          profitStreak: Math.max(0, Number(s.profitStreak) || 0),
+          cumulativeLiquidations: Math.max(0, Number(s.cumulativeLiquidations) || 0),
+          bankruptcyCount: Math.max(0, Number(s.bankruptcyCount) || 0)
+        };
+      } catch (e) { return fallback; }
+    }
+
+    function renderHomeStats() {
+      var m = loadMeta();
+      var total = m.vault + m.wallet - m.debt;
+      document.getElementById("homeTotalAsset").textContent = formatKRW(total);
+      document.getElementById("homeVault").textContent = formatKRW(m.vault);
+      document.getElementById("homePeak").textContent = formatKRW(Math.max(m.peakNetWorth, total));
+      document.getElementById("homeStreak").textContent = m.profitStreak + "일";
+      document.getElementById("homeLiq").textContent = m.cumulativeLiquidations + "회";
+
+      var bubble = document.getElementById("charBubble");
+      var msg;
+      if (m.bankruptcyCount > 0 && total <= 0) msg = "파산 " + m.bankruptcyCount + "번... 그래도 재시작! 💪";
+      else if (m.profitStreak >= 3) msg = "연속 흑자 " + m.profitStreak + "일! 전설의 야수다 🔥";
+      else if (m.cumulativeLiquidations >= 3) msg = "뚝배기 조심하자... 그래도 갈래? 😅";
+      else if (total >= 120000000) msg = "총자산 1.2억 돌파! 부자 트레이더다 🏆";
+      else if (total < 100000000) msg = "오늘은 복구하러 가볼까? 📈";
+      else msg = "오늘도 도파민 충전하러 갈까? 🔥";
+      bubble.textContent = msg;
+    }
+
+    var prices = [100, 102, 101, 104, 103, 106, 105, 108, 107, 110];
+    function drawMiniChart() {
+      var canvas = document.getElementById("miniChart");
+      if (!canvas) return;
+      var ctx = canvas.getContext("2d");
+      var w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0b1220";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(148,163,184,.15)";
+      ctx.lineWidth = 1;
+      for (var gy = 0; gy <= 4; gy++) {
+        var y = 12 + gy * (h - 24) / 4;
+        ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(w - 8, y); ctx.stroke();
+      }
+      var min = Math.min.apply(null, prices), max = Math.max.apply(null, prices);
+      var range = Math.max(1, max - min);
+      var up = prices[prices.length - 1] >= prices[0];
+      ctx.strokeStyle = up ? "#f43f5e" : "#3b82f6";
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (var i = 0; i < prices.length; i++) {
+        var x = 10 + i * (w - 20) / (prices.length - 1);
+        var yy = h - 14 - (prices[i] - min) / range * (h - 28);
+        if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+      ctx.fillStyle = up ? "#f43f5e" : "#3b82f6";
+      ctx.font = "900 15px sans-serif";
+      ctx.textAlign = "right";
+      var chg = ((prices[prices.length - 1] - prices[0]) / prices[0] * 100).toFixed(1);
+      var chgNum = parseFloat(chg);
+      ctx.fillText((chgNum >= 0 ? "+" : "") + chg + "%", w - 10, 20);
+    }
+    function tickMiniChart() {
+      var last = prices[prices.length - 1];
+      var next = Math.max(80, last + (Math.random() * 2 - 1) * 3.2);
+      prices.push(next);
+      if (prices.length > 18) prices.shift();
+      drawMiniChart();
+    }
+
+    renderHomeStats();
+    drawMiniChart();
+    setInterval(tickMiniChart, 1600);
+    window.addEventListener("focus", renderHomeStats);
+  })();
+</script>
+</body>
+</html>
