@@ -2479,9 +2479,15 @@
       try { soundEnabled = localStorage.getItem("dopamine_sound_on") !== "0"; } catch (e) {}
       var wasOverheat = false;
 
+      var masterGain = null;
       function ensureAudio() {
         if (!audioCtx) {
           try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          if (audioCtx) {
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 2.2;
+            masterGain.connect(audioCtx.destination);
+          }
         }
         if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
         return audioCtx;
@@ -2495,17 +2501,17 @@
         o.frequency.setValueAtTime(freq, t);
         if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.012);
+        g.gain.exponentialRampToValueAtTime((vol || 0.08) * 1.8, t + 0.012);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g); g.connect(ctx.destination);
+        o.connect(g); g.connect(masterGain || ctx.destination);
         o.start(t); o.stop(t + dur + 0.05);
       }
       function playSound(name) {
         if (!soundEnabled) return;
         try {
-          if (name === "click") { tone(700, 0.05, "sine", 0.05, 0); }
-          else if (name === "tickUp") { tone(660, 0.08, "sine", 0.045, 0, 990); }
-          else if (name === "tickDown") { tone(520, 0.08, "sine", 0.045, 0, 330); }
+          if (name === "click") { tone(700, 0.12, "sine", 0.12, 0); tone(1050, 0.1, "sine", 0.08, 0.03); }
+          else if (name === "tickUp") { tone(660, 0.14, "sine", 0.1, 0, 990); }
+          else if (name === "tickDown") { tone(520, 0.14, "sine", 0.1, 0, 330); }
           else if (name === "buy") { tone(523, 0.09, "triangle", 0.1, 0); tone(784, 0.14, "triangle", 0.1, 0.07); }
           else if (name === "sellWin") { var n1=[523,659,784,1046]; for (var a=0;a<n1.length;a++) tone(n1[a],0.12,"triangle",0.09,a*0.07); }
           else if (name === "sellLose") { tone(440,0.12,"triangle",0.08,0); tone(330,0.16,"triangle",0.08,0.1); }
@@ -2523,7 +2529,7 @@
       }
       function updateSoundToggleBtn() {
         var btn = document.getElementById("soundToggleBtn");
-        if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+        if (btn) btn.textContent = soundEnabled ? "🔊 소리ON" : "🔇 소리OFF";
       }
 
       var TUTORIAL_STEPS = [
@@ -2575,14 +2581,20 @@
         tutorialStep += 1;
         renderTutorial();
       }
+      function unlockAudioOnGesture() {
+        ensureAudio();
+        playSound("click");
+      }
       function bindTutorialAndSound() {
+        document.addEventListener("pointerdown", unlockAudioOnGesture, true);
+        document.addEventListener("keydown", unlockAudioOnGesture, true);
         updateSoundToggleBtn();
         var soundBtn = document.getElementById("soundToggleBtn");
         if (soundBtn) soundBtn.addEventListener("click", function () {
           soundEnabled = !soundEnabled;
           try { localStorage.setItem("dopamine_sound_on", soundEnabled ? "1" : "0"); } catch (e) {}
           updateSoundToggleBtn();
-          if (soundEnabled) playSound("click");
+          if (soundEnabled) { playSound("buy"); showFloatMsg("효과음 테스트 🔊 들리면 정상!", "#10b981"); }
           showFloatMsg(soundEnabled ? "효과음 ON 🔊" : "효과음 OFF 🔇", soundEnabled ? "#10b981" : "#94a3b8");
         });
         var helpBtn = document.getElementById("tutorialHelpBtn");
